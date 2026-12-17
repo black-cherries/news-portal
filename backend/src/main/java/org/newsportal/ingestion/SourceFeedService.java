@@ -51,6 +51,14 @@ public class SourceFeedService {
 		return feed;
 	}
 
+	/**
+	 * Makes the publisher's enabled feeds due now. Called when it becomes ACTIVE, so its first fetch
+	 * does not wait out the interval set by runs that were blocked while it was under review.
+	 */
+	public int fetchSoon(Long sourceId) {
+		return feeds.makeDueNow(sourceId, clock.instant());
+	}
+
 	public SourceFeed setEnabled(Long feedId, boolean enabled) {
 		return update(feedId, enabled, null);
 	}

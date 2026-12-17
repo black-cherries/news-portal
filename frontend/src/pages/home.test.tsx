@@ -85,4 +85,19 @@ describe('home and cards', () => {
     expect(container.querySelector('img')).toBeNull()
     expect(screen.getByText('اردو')).toHaveAttribute('lang', 'ur')
   })
+
+  it('show the labelled ingestion time instead of a future publication time', () => {
+    const ingestedAt = new Date(Date.now() - 3 * 3600_000).toISOString()
+    const { container } = render(
+      <MemoryRouter>
+        <I18nProvider>
+          <ArticleCard
+            article={story({ publishedAt: new Date(Date.now() + 8 * 86400_000).toISOString(), ingestedAt })}
+          />
+        </I18nProvider>
+      </MemoryRouter>,
+    )
+    expect(screen.getByText(/^Added to News Portal 3 (hr\.?|hours) ago$/)).toBeInTheDocument()
+    expect(container.querySelector('time')?.getAttribute('datetime')).toBe(ingestedAt)
+  })
 })

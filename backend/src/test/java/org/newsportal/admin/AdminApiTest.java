@@ -182,6 +182,35 @@ class AdminApiTest {
 	}
 
 	@Test
+	void activationMakesFeedsBlockedDuringReviewDueAtOnce() throws Exception {
+		MockHttpSession manager = staff("SOURCE_MANAGER");
+		long id = ((Number) JsonPath.read(send(post("/api/v1/admin/sources"), manager, newSourceJson(code()))
+			.andReturn().getResponse().getContentAsString(), "$.id")).longValue();
+		long feedId = ((Number) JsonPath.read(send(post("/api/v1/admin/sources/" + id + "/feeds"), manager,
+				"{\"feedUrl\":\"" + server.url("/rss") + "\",\"refreshIntervalMinutes\":30}")
+			.andReturn().getResponse().getContentAsString(), "$.id")).longValue();
+
+		// A scheduler run while the publisher is still under review pushes the next run out.
+		send(post("/api/v1/admin/feeds/" + feedId + "/run"), manager, "")
+			.andExpect(jsonPath("$.outcome").value("BLOCKED_BY_RIGHTS"));
+		assertThat(nextRunAt(feedId)).isAfter(START);
+
+		clock.set(START.plusSeconds(60));
+		send(put("/api/v1/admin/sources/" + id + "/rights/metadata"), manager,
+				"{\"status\":\"PERMITTED\",\"notes\":\"Licence allows headlines\",\"nextReviewDue\":\"2027-01-01\"}")
+			.andExpect(status().isOk());
+		send(post("/api/v1/admin/sources/" + id + "/activate"), manager, "{\"notes\":\"Passed review\"}")
+			.andExpect(status().isOk());
+
+		assertThat(nextRunAt(feedId)).isEqualTo(START.plusSeconds(60));
+	}
+
+	private Instant nextRunAt(long feedId) {
+		return jdbc.queryForObject("SELECT next_run_at FROM source_feed WHERE id = ?", java.sql.Timestamp.class,
+				feedId).toInstant();
+	}
+
+	@Test
 	void useSuspensionAndRestoreThroughTheApi() throws Exception {
 		MockHttpSession manager = staff("SOURCE_MANAGER");
 		long id = activeSource(manager);

@@ -197,6 +197,7 @@ public class AdminSourceService {
 
 	public SourceView activate(long sourceId, String notes, AuthPrincipal actor) {
 		rightsService.activateSource(sourceId, actor.email(), notes);
+		feedService.fetchSoon(sourceId);
 		audit.record(actor.userId(), "SOURCE_ACTIVATED", "news_source", sourceId, notes);
 		return view(findSource(sourceId));
 	}
@@ -209,6 +210,7 @@ public class AdminSourceService {
 
 	public SourceView restore(long sourceId, String notes, AuthPrincipal actor) {
 		rightsService.restoreSource(sourceId, actor.email(), notes);
+		feedService.fetchSoon(sourceId);
 		audit.record(actor.userId(), "SOURCE_RESTORED", "news_source", sourceId, notes);
 		return view(findSource(sourceId));
 	}

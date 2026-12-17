@@ -3,6 +3,7 @@ package org.newsportal.admin;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -203,6 +204,24 @@ class AdminApiTest {
 			.andExpect(status().isOk());
 
 		assertThat(nextRunAt(feedId)).isEqualTo(START.plusSeconds(60));
+	}
+
+	@Test
+	void sourceManagerRecordsTheContentLicence() throws Exception {
+		MockHttpSession manager = staff("SOURCE_MANAGER");
+		long id = ((Number) JsonPath.read(send(post("/api/v1/admin/sources"), manager, newSourceJson(code()))
+			.andReturn().getResponse().getContentAsString(), "$.id")).longValue();
+
+		send(put("/api/v1/admin/sources/" + id + "/licence"), manager,
+				"{\"name\":\"CC BY 3.0\",\"url\":\"https://creativecommons.org/licenses/by/3.0/\",\"notes\":\"Attribution policy\"}")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.licenceName").value("CC BY 3.0"));
+		send(put("/api/v1/admin/sources/" + id + "/licence"), manager,
+				"{\"name\":\"CC BY\",\"url\":\"not a url\",\"notes\":\"Typo\"}")
+			.andExpect(status().isBadRequest());
+		send(put("/api/v1/admin/sources/" + id + "/licence"), manager, "{\"name\":\"\",\"notes\":\"No longer open\"}")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.licenceName").value(nullValue()));
 	}
 
 	private Instant nextRunAt(long feedId) {

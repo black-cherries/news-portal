@@ -1175,6 +1175,11 @@ main > section:not(.article-list) > h2:first-child {
   font-weight: 600;
 }
 
+.licence {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
 .hero {
   margin: 0 0 1.5rem;
 }

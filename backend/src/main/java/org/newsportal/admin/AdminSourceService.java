@@ -178,8 +178,34 @@ public class AdminSourceService {
 				req.primaryLanguage());
 		source.setTermsUrl(blankToNull(req.termsUrl()));
 		source.setTermsSummary(blankToNull(req.termsSummary()));
+		applyLicence(source, req.licenceName(), req.licenceUrl());
 		audit.record(actor.userId(), "SOURCE_CREATED", "news_source", source.getId(), req.code());
 		return view(source);
+	}
+
+	/** Records the open licence the publisher's content is under, shown with its stories. */
+	public SourceView updateLicence(long sourceId, String name, String url, String notes, AuthPrincipal actor) {
+		requireNotes(notes);
+		NewsSource source = findSource(sourceId);
+		applyLicence(source, name, url);
+		audit.record(actor.userId(), "SOURCE_LICENCE_UPDATED", "news_source", sourceId,
+				(source.getLicenceName() == null ? "cleared" : source.getLicenceName()) + ": " + notes);
+		return view(source);
+	}
+
+	private static void applyLicence(NewsSource source, String name, String url) {
+		String licence = blankToNull(name);
+		if (licence == null) {
+			source.setLicence(null, null);
+			return;
+		}
+		if (licence.length() > 100) {
+			throw new IllegalArgumentException("licence name must be at most 100 characters");
+		}
+		if (url != null && !url.isBlank()) {
+			requireUrl(url, "licenceUrl");
+		}
+		source.setLicence(licence.strip(), blankToNull(url));
 	}
 
 	public SourceView updateTerms(long sourceId, String termsUrl, String termsSummary, String notes,
@@ -295,7 +321,8 @@ public class AdminSourceService {
 		}
 		List<FeedView> feedViews = feeds.findBySourceIdOrderByIdAsc(s.getId()).stream().map(this::view).toList();
 		return new SourceView(s.getId(), s.getCode(), s.getName(), s.getHomepageUrl(), s.getPrimaryLanguage(),
-				s.getStatus(), s.getStatusReason(), s.getTermsUrl(), s.getTermsSummary(), rightsViews, feedViews);
+				s.getStatus(), s.getStatusReason(), s.getTermsUrl(), s.getTermsSummary(), rightsViews, feedViews,
+				s.getLicenceName(), s.getLicenceUrl());
 	}
 
 	private FeedView view(SourceFeed f) {

@@ -47,11 +47,20 @@ foreach ($c in Read-Candidates (Join-Path $PSScriptRoot 'candidates.json')) {
             primaryLanguage = $c.primaryLanguage
             termsUrl        = $c.termsUrl
             termsSummary    = $summary
+            licenceName     = $c.licence.name
+            licenceUrl      = $c.licence.url
         }
         $added++
         Write-Host "  added    $($c.code)  ($($c.name))"
     } else {
         Write-Host "  exists   $($c.code)  [$($source.status)]"
+        # An open licence (e.g. CC BY) is shown with the publisher's stories.
+        if ($c.licence -and $source.licenceName -ne $c.licence.name) {
+            $source = Invoke-Api $BackendUrl 'PUT' "/admin/sources/$($source.id)/licence" @{
+                name = $c.licence.name; url = $c.licence.url; notes = "From candidates.json: $($c.termsUrl)"
+            }
+            Write-Host "           licence -> $($c.licence.name)"
+        }
     }
     $known = @{}
     $source.feeds | ForEach-Object { if ($_) { $known[$_.feedUrl] = $_ } }

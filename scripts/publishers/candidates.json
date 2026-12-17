@@ -53,5 +53,20 @@
   { "code": "dw-en", "name": "DW", "homepageUrl": "https://www.dw.com/en/", "primaryLanguage": "en",
     "termsUrl": null, "feeds": ["https://rss.dw.com/rdf/rss-en-all"] },
   { "code": "dw-ar", "name": "DW Arabic", "homepageUrl": "https://www.dw.com/ar/", "primaryLanguage": "ar",
-    "termsUrl": null, "feeds": ["https://rss.dw.com/rdf/rss-ar-all"] }
+    "termsUrl": null, "feeds": ["https://rss.dw.com/rdf/rss-ar-all"] },
+  { "code": "global-voices-en", "name": "Global Voices", "homepageUrl": "https://globalvoices.org/", "primaryLanguage": "en",
+    "termsUrl": "https://globalvoices.org/about/global-voices-attribution-policy/",
+    "licence": { "name": "CC BY 3.0", "url": "https://creativecommons.org/licenses/by/3.0/" },
+    "feeds": ["https://globalvoices.org/feed/"],
+    "feedCategories": { "https://globalvoices.org/feed/": "world" } },
+  { "code": "global-voices-ar", "name": "Global Voices Arabic", "homepageUrl": "https://ar.globalvoices.org/", "primaryLanguage": "ar",
+    "termsUrl": "https://globalvoices.org/about/global-voices-attribution-policy/",
+    "licence": { "name": "CC BY 3.0", "url": "https://creativecommons.org/licenses/by/3.0/" },
+    "feeds": ["https://ar.globalvoices.org/feed/"],
+    "feedCategories": { "https://ar.globalvoices.org/feed/": "world" } },
+  { "code": "global-voices-hi", "name": "Global Voices Hindi", "homepageUrl": "https://hi.globalvoices.org/", "primaryLanguage": "hi",
+    "termsUrl": "https://globalvoices.org/about/global-voices-attribution-policy/",
+    "licence": { "name": "CC BY 3.0", "url": "https://creativecommons.org/licenses/by/3.0/" },
+    "feeds": ["https://hi.globalvoices.org/feed/"],
+    "feedCategories": { "https://hi.globalvoices.org/feed/": "world" } }
 ]

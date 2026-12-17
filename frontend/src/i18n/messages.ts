@@ -68,6 +68,7 @@ const en = {
   'feed.signInForYou': 'Sign in to get a feed based on your languages and topics.',
 
   'article.by': 'By {author}',
+  'article.licence': 'Published under',
   'article.readAtSource': 'Read at {publisher}',
   'article.published': 'Published',
   'article.updated': 'Updated by publisher',
@@ -351,6 +352,7 @@ const hi: Dictionary = {
   'feed.signInForYou': 'अपनी भाषाओं और विषयों के आधार पर फ़ीड पाने के लिए साइन इन करें।',
 
   'article.by': 'लेखक: {author}',
+  'article.licence': 'इस लाइसेंस के तहत प्रकाशित:',
   'article.readAtSource': '{publisher} पर पढ़ें',
   'article.published': 'प्रकाशित',
   'article.updated': 'प्रकाशक द्वारा अपडेट',
@@ -629,6 +631,7 @@ const ur: Dictionary = {
   'feed.signInForYou': 'اپنی زبانوں اور موضوعات پر مبنی فیڈ کے لیے سائن اِن کریں۔',
 
   'article.by': 'تحریر: {author}',
+  'article.licence': 'اس لائسنس کے تحت شائع:',
   'article.readAtSource': '{publisher} پر پڑھیں',
   'article.published': 'شائع ہوا',
   'article.updated': 'ناشر کی جانب سے تازہ کاری',
@@ -906,6 +909,7 @@ const ar: Dictionary = {
   'feed.signInForYou': 'سجّل الدخول للحصول على موجز مبني على لغاتك وموضوعاتك.',
 
   'article.by': 'بقلم {author}',
+  'article.licence': 'منشور بموجب ترخيص',
   'article.readAtSource': 'اقرأ على {publisher}',
   'article.published': 'تاريخ النشر',
   'article.updated': 'حدّثه الناشر',

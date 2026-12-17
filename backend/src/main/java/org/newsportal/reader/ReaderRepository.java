@@ -12,6 +12,7 @@ import java.util.Optional;
 import org.newsportal.reader.ReaderDtos.ArticleDetail;
 import org.newsportal.reader.ReaderDtos.ArticleSummary;
 import org.newsportal.reader.ReaderDtos.FullTextStatus;
+import org.newsportal.reader.ReaderDtos.Licence;
 import org.newsportal.reader.ReaderDtos.Publisher;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -118,7 +119,7 @@ public class ReaderRepository {
 		String sql = """
 				SELECT a.id, a.title, a.excerpt, a.author, a.canonical_url, a.language, a.published_at,
 				       a.publisher_updated_at, a.first_ingested_at, a.last_ingested_at, a.publisher_categories,
-				       a.source_id, s.code AS source_code, s.name AS source_name, s.homepage_url,
+				       a.source_id, s.code AS source_code, s.name AS source_name, s.homepage_url, s.licence_name, s.licence_url,
 				""" + CATEGORIES + ", " + IMAGE + " FROM article a " + VISIBLE + " WHERE a.id = :id";
 		MapSqlParameterSource p = new MapSqlParameterSource("now", utc(now)).addValue("id", id);
 		return jdbc.query(sql, p, (rs, n) -> {
@@ -128,7 +129,7 @@ public class ReaderRepository {
 					ReaderDtos.direction(language), instant(rs, "published_at"), instant(rs, "publisher_updated_at"),
 					instant(rs, "first_ingested_at"), instant(rs, "last_ingested_at"), strings(rs, "categories"),
 					strings(rs, "publisher_categories"), FullTextStatus.NOT_PERMITTED, null, false, List.of(),
-					rs.getString("image_url"), false);
+					rs.getString("image_url"), false, licence(rs));
 			return new DetailRow(rs.getLong("source_id"), detail);
 		}).stream().findFirst();
 	}
@@ -169,6 +170,11 @@ public class ReaderRepository {
 
 	private static Publisher publisher(ResultSet rs) throws SQLException {
 		return new Publisher(rs.getString("source_code"), rs.getString("source_name"), rs.getString("homepage_url"));
+	}
+
+	private static Licence licence(ResultSet rs) throws SQLException {
+		String name = rs.getString("licence_name");
+		return (name == null) ? null : new Licence(name, rs.getString("licence_url"));
 	}
 
 	public static Instant instant(ResultSet rs, String column) throws SQLException {

@@ -8,6 +8,7 @@ import org.newsportal.admin.AdminDtos.CreateSourceRequest;
 import org.newsportal.admin.AdminDtos.FeedHealthRow;
 import org.newsportal.admin.AdminDtos.FeedView;
 import org.newsportal.admin.AdminDtos.JobView;
+import org.newsportal.admin.AdminDtos.LicenceRequest;
 import org.newsportal.admin.AdminDtos.NotesRequest;
 import org.newsportal.admin.AdminDtos.QuarantineView;
 import org.newsportal.admin.AdminDtos.RightsRequest;
@@ -89,6 +90,13 @@ public class AdminSourceController {
 	public SourceView terms(@PathVariable long id, @RequestBody UpdateTermsRequest body,
 			@AuthenticationPrincipal AuthPrincipal me) {
 		return admin.updateTerms(id, body.termsUrl(), body.termsSummary(), body.notes(), me);
+	}
+
+	@PutMapping("/sources/{id}/licence")
+	@PreAuthorize(SOURCE_MANAGER)
+	public SourceView licence(@PathVariable long id, @RequestBody LicenceRequest body,
+			@AuthenticationPrincipal AuthPrincipal me) {
+		return admin.updateLicence(id, body.name(), body.url(), body.notes(), me);
 	}
 
 	@PostMapping("/sources/{id}/activate")

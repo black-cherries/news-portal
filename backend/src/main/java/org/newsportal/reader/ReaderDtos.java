@@ -41,7 +41,11 @@ public final class ReaderDtos {
 			String sourceUrl, String language, String direction, Instant publishedAt, Instant publisherUpdatedAt,
 			Instant ingestedAt, Instant lastSeenAt, List<String> categories, List<String> publisherCategories,
 			FullTextStatus fullTextStatus, String fullTextHtml, boolean fullTextNarrationPermitted,
-			List<Video> videos, String imageUrl, boolean translationAvailable) {
+			List<Video> videos, String imageUrl, boolean translationAvailable, Licence licence) {
+	}
+
+	/** The open licence the publisher's content is under (e.g. CC BY 3.0); shown with the story. */
+	public record Licence(String name, String url) {
 	}
 
 	/**

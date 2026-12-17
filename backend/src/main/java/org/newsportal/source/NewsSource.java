@@ -46,6 +46,12 @@ public class NewsSource {
 	@Column(name = "terms_summary", columnDefinition = "text")
 	private String termsSummary;
 
+	@Column(name = "licence_name", length = 100)
+	private String licenceName;
+
+	@Column(name = "licence_url", length = 500)
+	private String licenceUrl;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt = Instant.now();
 
@@ -117,6 +123,20 @@ public class NewsSource {
 
 	public void setTermsSummary(String termsSummary) {
 		this.termsSummary = termsSummary;
+	}
+
+	/** Open licence of the publisher's content (e.g. "CC BY 3.0"), or null when there is none. */
+	public String getLicenceName() {
+		return licenceName;
+	}
+
+	public String getLicenceUrl() {
+		return licenceUrl;
+	}
+
+	public void setLicence(String name, String url) {
+		this.licenceName = name;
+		this.licenceUrl = url;
 	}
 
 }

@@ -34,6 +34,13 @@ function show(a: ArticleDetail) {
 }
 
 describe('ArticlePage', () => {
+  it('names the open licence with a link when the publisher has one', async () => {
+    show(article({ licence: { name: 'CC BY 3.0', url: 'https://creativecommons.org/licenses/by/3.0/' } }))
+    const link = await screen.findByRole('link', { name: /CC BY 3.0/ })
+    expect(link).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/3.0/')
+    expect(link.closest('p')).toHaveTextContent('Published under CC BY 3.0')
+  })
+
   it('shows attribution, the source link and marks unknown times as unknown', async () => {
     show(article())
     const heading = await screen.findByRole('heading', { level: 1 })

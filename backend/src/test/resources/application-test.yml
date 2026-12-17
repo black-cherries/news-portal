@@ -11,6 +11,7 @@ spring:
 newsportal:
   ops:
     pg-bin-dir: ${PG_BIN_DIR:}
+    pg-docker-image: ${PG_DOCKER_IMAGE:}
     backup:
       # Tests trigger backups and checks directly.
       schedule-enabled: false

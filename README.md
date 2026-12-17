@@ -42,6 +42,12 @@ On this machine, caches live on D: because C: has little free space:
    cd frontend; npm install
    ```
 
+### Database in Docker instead
+
+On this machine the database currently runs in Docker: container `newsportal-pg` (image `postgres:17`, port `127.0.0.1:5432`, volume `newsportal-pgdata`, restart policy `unless-stopped`). It holds the same roles and databases as the local setup, with the credentials from `.env`. Start Docker Desktop before the backend.
+
+Set `PG_DOCKER_IMAGE=postgres:17` in `.env` so backups and restore tests run `pg_dump`/`pg_restore` from that image; no local client install is needed. The backend runs in UTC (the image rejects legacy zone names such as `Asia/Calcutta`), and scheduled jobs use `APP_TIME_ZONE` (default `Asia/Kolkata`).
+
 ## Run
 
 Start the backend and the frontend in two terminals:

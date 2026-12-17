@@ -46,7 +46,7 @@ public class NotificationJobs {
 			}
 		}
 
-		@Scheduled(cron = "0 15 4 * * *")
+		@Scheduled(cron = "0 15 4 * * *", zone = "${newsportal.time-zone}")
 		void purge() {
 			sender.purgeOldDeliveries();
 		}

@@ -105,7 +105,8 @@ class OpsTest {
 	@Test
 	void restoreTestRefusesToTargetTheLiveDatabase() {
 		OpsProperties pointingAtLive = new OpsProperties(props.pgBinDir(), props.backup(),
-				new OpsProperties.RestoreTest(false, url, "0 0 0 * * *", Duration.ofDays(8)), props.monitor());
+				new OpsProperties.RestoreTest(false, url, "0 0 0 * * *", Duration.ofDays(8)), props.monitor(),
+				props.pgDockerImage());
 		BackupService dangerous = new BackupService(pointingAtLive, jdbc, clock, url, username, password,
 				"target/test-deletion-ledger.txt");
 

@@ -61,6 +61,17 @@ describe('home and cards', () => {
     expect(calls.some((c) => c.url === '/api/v1/articles?lang=all' || c.url === '/api/v1/articles')).toBe(true)
   })
 
+  it('show the publisher from the URL in the filter once publishers load', async () => {
+    mockFetch({
+      '/api/v1/auth/me': { status: 401, body: {} },
+      '/api/v1/publishers': { body: [{ code: 'un-news-en', name: 'UN News', homepageUrl: 'https://news.un.org' }] },
+      '/api/v1/articles': { body: { items: [story()], nextCursor: null } },
+    })
+    renderAt(<LatestPage />, { path: '/?source=un-news-en' })
+    await screen.findByRole('option', { name: 'UN News' })
+    expect(screen.getByLabelText('Publisher')).toHaveValue('un-news-en')
+  })
+
   it('show the publisher image only when the API sends one, and label other languages', () => {
     const { container, rerender } = render(
       <MemoryRouter>

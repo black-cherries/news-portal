@@ -93,7 +93,9 @@ export function LatestPage() {
         <summary>
           <Icon name="filter" size={16} /> {t('filters.more')}
         </summary>
-        <form className="filters" onSubmit={applyFilters} key={params.toString()}>
+        {/* Remount when the URL changes or the publishers arrive, so defaultValue picks the
+            URL's publisher even when the page loads before its option exists. */}
+        <form className="filters" onSubmit={applyFilters} key={`${params.toString()}|${publishers.length}`}>
           <div className="field">
             <label htmlFor={ids.source}>{t('filters.publisher')}</label>
             <select id={ids.source} name="source" defaultValue={params.get('source') ?? ''}>

@@ -29,12 +29,12 @@ public final class AdminDtos {
 
 	public record FeedView(long id, String feedUrl, int refreshIntervalMinutes, boolean enabled, FeedHealth health,
 			FeedOutcome lastOutcome, Instant lastAttemptAt, Instant lastSuccessAt, int consecutiveFailures,
-			Instant nextRunAt) {
+			Instant nextRunAt, String defaultCategory) {
 	}
 
 	public record SourceView(long id, String code, String name, String homepageUrl, String primaryLanguage,
 			SourceStatus status, String statusReason, String termsUrl, String termsSummary, List<RightsView> rights,
-			List<FeedView> feeds) {
+			List<FeedView> feeds, String licenceName, String licenceUrl) {
 	}
 
 	public record ReviewView(long id, ContentUse use, ReviewAction action, String previousStatus, String newStatus,
@@ -63,10 +63,14 @@ public final class AdminDtos {
 	// --- requests ---
 
 	public record CreateSourceRequest(String code, String name, String homepageUrl, String primaryLanguage,
-			String termsUrl, String termsSummary) {
+			String termsUrl, String termsSummary, String licenceName, String licenceUrl) {
 	}
 
 	public record UpdateTermsRequest(String termsUrl, String termsSummary, String notes) {
+	}
+
+	/** A blank name clears the licence. */
+	public record LicenceRequest(String name, String url, String notes) {
 	}
 
 	public record NotesRequest(String notes) {
@@ -76,10 +80,11 @@ public final class AdminDtos {
 			String notes, String evidenceUrl, LocalDate nextReviewDue) {
 	}
 
-	public record CreateFeedRequest(String feedUrl, Integer refreshIntervalMinutes) {
+	public record CreateFeedRequest(String feedUrl, Integer refreshIntervalMinutes, String defaultCategory) {
 	}
 
-	public record UpdateFeedRequest(Boolean enabled, Integer refreshIntervalMinutes) {
+	/** {@code defaultCategory}: null leaves it unchanged, blank clears it. */
+	public record UpdateFeedRequest(Boolean enabled, Integer refreshIntervalMinutes, String defaultCategory) {
 	}
 
 }

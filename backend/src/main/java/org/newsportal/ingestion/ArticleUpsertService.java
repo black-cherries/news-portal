@@ -57,6 +57,13 @@ public class ArticleUpsertService {
 	@Transactional(propagation = Propagation.REQUIRES_NEW)
 	public Result upsert(Long sourceId, FeedEntry entry, String canonicalUrl, String language, boolean storeContent,
 			Instant now) {
+		return upsert(sourceId, entry, canonicalUrl, language, storeContent, null, now);
+	}
+
+	/** @param feedCategory the feed's default category code, or null */
+	@Transactional(propagation = Propagation.REQUIRES_NEW)
+	public Result upsert(Long sourceId, FeedEntry entry, String canonicalUrl, String language, boolean storeContent,
+			String feedCategory, Instant now) {
 		// FR-011: look up by publisher id first, then by canonical URL; update instead of duplicating.
 		Optional<Article> existing = Optional.empty();
 		if (entry.guid() != null) {
@@ -74,7 +81,7 @@ public class ArticleUpsertService {
 				entry.updatedAt(), now);
 		article = articles.save(article);
 		changed |= syncContent(article.getId(), entry.contentHtml(), storeContent, now);
-		categories.assign(article.getId(), sourceId, entry.categories());
+		categories.assign(article.getId(), sourceId, entry.categories(), feedCategory);
 		changed |= syncVideos(article.getId(), entry.videos());
 		// Only the link; shown while the IMAGE permission is valid.
 		changed |= jdbc.update("UPDATE article SET image_url = ? WHERE id = ? AND image_url IS DISTINCT FROM ?",

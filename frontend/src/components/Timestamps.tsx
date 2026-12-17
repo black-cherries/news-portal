@@ -1,4 +1,5 @@
 import { useI18n } from '../i18n/I18nProvider'
+import { plausiblePublishedAt } from './publishedTime'
 
 interface Props {
   publishedAt: string | null
@@ -16,8 +17,9 @@ export function Timestamps({ publishedAt, publisherUpdatedAt, ingestedAt, compac
   const { t, formatDateTime } = useI18n()
 
   if (compact) {
-    return publishedAt ? (
-      <time dateTime={publishedAt}>{formatDateTime(publishedAt)}</time>
+    const shown = plausiblePublishedAt(publishedAt, ingestedAt)
+    return shown ? (
+      <time dateTime={shown}>{formatDateTime(shown)}</time>
     ) : (
       <span>
         {t('article.ingested')}: <time dateTime={ingestedAt}>{formatDateTime(ingestedAt)}</time>

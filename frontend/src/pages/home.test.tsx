@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -61,6 +61,46 @@ describe('home and cards', () => {
     expect(calls.some((c) => c.url === '/api/v1/articles?lang=all' || c.url === '/api/v1/articles')).toBe(true)
   })
 
+  it('lay out the front page with a lead story and a Latest rail', async () => {
+    const items = Array.from({ length: 12 }, (_, i) => story({ id: i + 1, title: `Story ${i + 1}` }))
+    mockFetch({
+      '/api/v1/auth/me': { status: 401, body: {} },
+      '/api/v1/publishers': { body: [] },
+      '/api/v1/categories': { body: [] },
+      '/api/v1/articles': { body: { items, nextCursor: null } },
+    })
+    renderAt(<LatestPage />)
+    const lead = await screen.findByRole('heading', { level: 2, name: 'Story 1' })
+    expect(lead.closest('.card')).toHaveClass('card-lead')
+    const rail = screen.getByRole('complementary', { name: 'Latest' })
+    expect(rail.querySelectorAll('li')).toHaveLength(6)
+    expect(screen.getByRole('region', { name: 'More stories' })).toHaveTextContent('Story 12')
+  })
+
+  it('explain an empty topic and offer all languages', async () => {
+    const calls = mockFetch({
+      '/api/v1/auth/me': { status: 401, body: {} },
+      '/api/v1/publishers': { body: [] },
+      '/api/v1/articles': { body: { items: [], nextCursor: null } },
+    })
+    renderAt(<LatestPage />, { path: '/?category=education&lang=hi' })
+    expect(await screen.findByText('No Education stories in हिन्दी yet.')).toBeInTheDocument()
+    const status = screen.getByRole('status')
+    await userEvent.click(within(status).getByRole('button', { name: 'All languages' }))
+    expect(calls.some((c) => c.url === '/api/v1/articles?category=education')).toBe(true)
+  })
+
+  it('show the publisher from the URL in the filter once publishers load', async () => {
+    mockFetch({
+      '/api/v1/auth/me': { status: 401, body: {} },
+      '/api/v1/publishers': { body: [{ code: 'un-news-en', name: 'UN News', homepageUrl: 'https://news.un.org' }] },
+      '/api/v1/articles': { body: { items: [story()], nextCursor: null } },
+    })
+    renderAt(<LatestPage />, { path: '/?source=un-news-en' })
+    await screen.findByRole('option', { name: 'UN News' })
+    expect(screen.getByLabelText('Publisher')).toHaveValue('un-news-en')
+  })
+
   it('show the publisher image only when the API sends one, and label other languages', () => {
     const { container, rerender } = render(
       <MemoryRouter>
@@ -84,5 +124,20 @@ describe('home and cards', () => {
     )
     expect(container.querySelector('img')).toBeNull()
     expect(screen.getByText('اردو')).toHaveAttribute('lang', 'ur')
+  })
+
+  it('show the labelled ingestion time instead of a future publication time', () => {
+    const ingestedAt = new Date(Date.now() - 3 * 3600_000).toISOString()
+    const { container } = render(
+      <MemoryRouter>
+        <I18nProvider>
+          <ArticleCard
+            article={story({ publishedAt: new Date(Date.now() + 8 * 86400_000).toISOString(), ingestedAt })}
+          />
+        </I18nProvider>
+      </MemoryRouter>,
+    )
+    expect(screen.getByText(/^Added to News Portal 3 (hr\.?|hours) ago$/)).toBeInTheDocument()
+    expect(container.querySelector('time')?.getAttribute('datetime')).toBe(ingestedAt)
   })
 })

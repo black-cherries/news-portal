@@ -9,9 +9,12 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * Settings under {@code newsportal.ops}.
  *
  * @param pgBinDir folder with pg_dump/pg_restore; empty means they are on PATH
+ * @param pgDockerImage when set (e.g. {@code postgres:17}), run pg_dump/pg_restore from this Docker image
+ *        instead of a local install; the backup folder is mounted into the container
  */
 @ConfigurationProperties("newsportal.ops")
-public record OpsProperties(String pgBinDir, Backup backup, RestoreTest restoreTest, Monitor monitor) {
+public record OpsProperties(String pgBinDir, Backup backup, RestoreTest restoreTest, Monitor monitor,
+		String pgDockerImage) {
 
 	/**
 	 * @param scheduleEnabled run the daily backup automatically
@@ -39,6 +42,9 @@ public record OpsProperties(String pgBinDir, Backup backup, RestoreTest restoreT
 	public OpsProperties {
 		if (pgBinDir == null) {
 			pgBinDir = "";
+		}
+		if (pgDockerImage == null) {
+			pgDockerImage = "";
 		}
 		if (backup == null || backup.dir() == null || backup.dir().isBlank()) {
 			throw new IllegalStateException("newsportal.ops.backup.dir is required");

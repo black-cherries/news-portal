@@ -37,7 +37,7 @@ public class OpsSchedules {
 			this.backups = backups;
 		}
 
-		@Scheduled(cron = "${newsportal.ops.backup.cron}")
+		@Scheduled(cron = "${newsportal.ops.backup.cron}", zone = "${newsportal.time-zone}")
 		void run() {
 			backups.backup();
 		}
@@ -52,7 +52,7 @@ public class OpsSchedules {
 			this.backups = backups;
 		}
 
-		@Scheduled(cron = "${newsportal.ops.restore-test.cron}")
+		@Scheduled(cron = "${newsportal.ops.restore-test.cron}", zone = "${newsportal.time-zone}")
 		void run() {
 			backups.restoreTest();
 		}

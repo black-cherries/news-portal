@@ -72,7 +72,8 @@ public class BackupService {
 			@Value("${spring.datasource.password}") String password,
 			@Value("${newsportal.privacy.deletion-ledger-file}") String ledgerFile) {
 		this.props = props;
-		this.tools = new PgTools(props.pgBinDir());
+		this.tools = new PgTools(props.pgBinDir(), props.pgDockerImage(),
+				Path.of(props.backup().dir()).toAbsolutePath().normalize());
 		this.jdbc = jdbc;
 		this.clock = clock;
 		this.live = PgTools.Target.of(url, username, password);

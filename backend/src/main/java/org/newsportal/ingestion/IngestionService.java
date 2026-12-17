@@ -76,7 +76,7 @@ public class IngestionService {
 			SourceFeed f = feeds.findById(feedId).orElseThrow();
 			NewsSource s = f.getSource();
 			return new FeedSnapshot(f.getId(), s.getId(), s.getPrimaryLanguage(), f.getFeedUrl(), f.getEtag(),
-					f.getLastModified(), f.refreshInterval(), f.getConsecutiveFailures());
+					f.getLastModified(), f.refreshInterval(), f.getConsecutiveFailures(), f.getDefaultCategory());
 		});
 
 		// FR-005/FR-007: never contact a publisher whose metadata use is not currently permitted.
@@ -102,7 +102,6 @@ public class IngestionService {
 		}
 
 		boolean storeContent = rights.check(feed.sourceId(), ContentUse.STORAGE).allowed();
-		String language = (parsed.language() != null) ? parsed.language() : feed.defaultLanguage();
 		List<FeedEntry> entries = parsed.entries();
 		String diagnostic = null;
 		if (entries.size() > props.maxItemsPerFeed()) {
@@ -119,8 +118,10 @@ public class IngestionService {
 				continue;
 			}
 			String canonical = UrlCanonicalizer.canonicalize(entry.link()).orElseThrow();
+			String language = LanguageCheck.languageFor(parsed.language(), feed.defaultLanguage(), entry.title());
 			try {
-				Result result = upserts.upsert(feed.sourceId(), entry, canonical, language, storeContent, started);
+				Result result = upserts.upsert(feed.sourceId(), entry, canonical, language, storeContent,
+						feed.defaultCategory(), started);
 				switch (result) {
 					case CREATED -> created++;
 					case UPDATED -> updated++;
@@ -208,7 +209,7 @@ public class IngestionService {
 	}
 
 	record FeedSnapshot(Long id, Long sourceId, String defaultLanguage, String url, String etag, String lastModified,
-			Duration interval, int consecutiveFailures) {
+			Duration interval, int consecutiveFailures, String defaultCategory) {
 	}
 
 }

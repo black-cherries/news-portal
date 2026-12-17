@@ -30,6 +30,7 @@ import org.newsportal.source.RightsStatus;
 import org.newsportal.source.SourceRightsService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -56,6 +57,9 @@ class ReaderApiTest {
 
 	@Autowired
 	private MutableClock clock;
+
+	@Autowired
+	private JdbcTemplate jdbc;
 
 	@BeforeEach
 	void resetClock() {
@@ -176,6 +180,20 @@ class ReaderApiTest {
 			.andExpect(jsonPath("$.items[*].title", contains("Genuinely newer", "Claims to be from next year")))
 			// The publisher's claimed time is still reported as-is.
 			.andExpect(jsonPath("$.items[1].publishedAt").value(START.plus(Duration.ofDays(365)).toString()));
+	}
+
+	@Test
+	void detailNamesTheOpenLicenceWhenThePublisherHasOne() throws Exception {
+		NewsSource src = activeSource("en", null);
+		long id = store(src, "Openly licensed", null, "en", null, List.of());
+		mvc.perform(get("/api/v1/articles/" + id)).andExpect(jsonPath("$.licence").value(nullValue()));
+
+		jdbc.update("UPDATE news_source SET licence_name = ?, licence_url = ? WHERE id = ?", "CC BY 3.0",
+				"https://creativecommons.org/licenses/by/3.0/", src.getId());
+
+		mvc.perform(get("/api/v1/articles/" + id))
+			.andExpect(jsonPath("$.licence.name").value("CC BY 3.0"))
+			.andExpect(jsonPath("$.licence.url").value("https://creativecommons.org/licenses/by/3.0/"));
 	}
 
 	@Test

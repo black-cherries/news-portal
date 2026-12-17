@@ -42,6 +42,12 @@ On this machine, caches live on D: because C: has little free space:
    cd frontend; npm install
    ```
 
+### Database in Docker instead
+
+On this machine the database currently runs in Docker: container `newsportal-pg` (image `postgres:17`, port `127.0.0.1:5432`, volume `newsportal-pgdata`, restart policy `unless-stopped`). It holds the same roles and databases as the local setup, with the credentials from `.env`. Start Docker Desktop before the backend.
+
+Set `PG_DOCKER_IMAGE=postgres:17` in `.env` so backups and restore tests run `pg_dump`/`pg_restore` from that image; no local client install is needed. The backend runs in UTC (the image rejects legacy zone names such as `Asia/Calcutta`), and scheduled jobs use `APP_TIME_ZONE` (default `Asia/Kolkata`).
+
 ## Run
 
 Start the backend and the frontend in two terminals:
@@ -87,6 +93,23 @@ The interface starts in English. It switches only when the reader picks another 
 - Urdu and Arabic switch the whole page to right-to-left.
 - Article text always carries its own `lang` and `dir`, so mixed-language pages render correctly.
 - The Urdu Nastaliq font is self-hosted, so no third-party font requests are made.
+
+## Real news publishers
+
+`scripts/publishers/candidates.json` lists about 20 real publishers with working RSS feeds, covering English, Hindi, Urdu and Arabic: BBC, UN News, The Hindu, The Times of India, NDTV, Amar Ujala, Express, Al Jazeera, Asharq Al-Awsat, The Guardian and DW. A public feed is not permission (FR-007), so loading them takes two steps.
+
+1. Add them as proposed publishers. Nothing is fetched yet:
+   ```powershell
+   .\scripts\publishers\import-candidates.ps1
+   ```
+2. For each publisher, read its terms, then record your decision. You can do this in the staff console (Publishers → the publisher → Record decision, then Activate), or with:
+   ```powershell
+   .\scripts\publishers\approve-publishers.ps1 -Codes bbc-news,un-news-en -Uses metadata,image `
+       -Notes "What you reviewed and when" -IReviewedTheTerms
+   ```
+   This records the decision in your name, in the review history and audit log. Grant only the uses the terms allow; `metadata` means headline, summary and link.
+
+Approved feeds are fetched within a minute or two and then every 30 minutes.
 
 ## Translation (Claude via Spring AI)
 

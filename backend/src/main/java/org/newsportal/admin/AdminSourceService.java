@@ -178,8 +178,34 @@ public class AdminSourceService {
 				req.primaryLanguage());
 		source.setTermsUrl(blankToNull(req.termsUrl()));
 		source.setTermsSummary(blankToNull(req.termsSummary()));
+		applyLicence(source, req.licenceName(), req.licenceUrl());
 		audit.record(actor.userId(), "SOURCE_CREATED", "news_source", source.getId(), req.code());
 		return view(source);
+	}
+
+	/** Records the open licence the publisher's content is under, shown with its stories. */
+	public SourceView updateLicence(long sourceId, String name, String url, String notes, AuthPrincipal actor) {
+		requireNotes(notes);
+		NewsSource source = findSource(sourceId);
+		applyLicence(source, name, url);
+		audit.record(actor.userId(), "SOURCE_LICENCE_UPDATED", "news_source", sourceId,
+				(source.getLicenceName() == null ? "cleared" : source.getLicenceName()) + ": " + notes);
+		return view(source);
+	}
+
+	private static void applyLicence(NewsSource source, String name, String url) {
+		String licence = blankToNull(name);
+		if (licence == null) {
+			source.setLicence(null, null);
+			return;
+		}
+		if (licence.length() > 100) {
+			throw new IllegalArgumentException("licence name must be at most 100 characters");
+		}
+		if (url != null && !url.isBlank()) {
+			requireUrl(url, "licenceUrl");
+		}
+		source.setLicence(licence.strip(), blankToNull(url));
 	}
 
 	public SourceView updateTerms(long sourceId, String termsUrl, String termsSummary, String notes,
@@ -197,6 +223,7 @@ public class AdminSourceService {
 
 	public SourceView activate(long sourceId, String notes, AuthPrincipal actor) {
 		rightsService.activateSource(sourceId, actor.email(), notes);
+		feedService.fetchSoon(sourceId);
 		audit.record(actor.userId(), "SOURCE_ACTIVATED", "news_source", sourceId, notes);
 		return view(findSource(sourceId));
 	}
@@ -209,6 +236,7 @@ public class AdminSourceService {
 
 	public SourceView restore(long sourceId, String notes, AuthPrincipal actor) {
 		rightsService.restoreSource(sourceId, actor.email(), notes);
+		feedService.fetchSoon(sourceId);
 		audit.record(actor.userId(), "SOURCE_RESTORED", "news_source", sourceId, notes);
 		return view(findSource(sourceId));
 	}
@@ -246,16 +274,24 @@ public class AdminSourceService {
 
 	// --- feeds ---
 
-	public FeedView addFeed(long sourceId, String feedUrl, Integer intervalMinutes, AuthPrincipal actor) {
+	public FeedView addFeed(long sourceId, String feedUrl, Integer intervalMinutes, String defaultCategory,
+			AuthPrincipal actor) {
 		SourceFeed feed = feedService.addFeed(sourceId, feedUrl, (intervalMinutes == null) ? 30 : intervalMinutes);
+		if (defaultCategory != null && !defaultCategory.isBlank()) {
+			feedService.setDefaultCategory(feed.getId(), defaultCategory);
+		}
 		audit.record(actor.userId(), "FEED_ADDED", "source_feed", feed.getId(), feed.getFeedUrl());
 		return view(feed);
 	}
 
-	public FeedView updateFeed(long feedId, Boolean enabled, Integer intervalMinutes, AuthPrincipal actor) {
+	public FeedView updateFeed(long feedId, Boolean enabled, Integer intervalMinutes, String defaultCategory,
+			AuthPrincipal actor) {
 		SourceFeed feed = feedService.update(feedId, enabled, intervalMinutes);
-		audit.record(actor.userId(), "FEED_UPDATED", "source_feed", feedId,
-				"enabled=" + enabled + ", intervalMinutes=" + intervalMinutes);
+		if (defaultCategory != null) {
+			feedService.setDefaultCategory(feedId, defaultCategory);
+		}
+		audit.record(actor.userId(), "FEED_UPDATED", "source_feed", feedId, "enabled=" + enabled
+				+ ", intervalMinutes=" + intervalMinutes + ", defaultCategory=" + defaultCategory);
 		return view(feed);
 	}
 
@@ -285,7 +321,8 @@ public class AdminSourceService {
 		}
 		List<FeedView> feedViews = feeds.findBySourceIdOrderByIdAsc(s.getId()).stream().map(this::view).toList();
 		return new SourceView(s.getId(), s.getCode(), s.getName(), s.getHomepageUrl(), s.getPrimaryLanguage(),
-				s.getStatus(), s.getStatusReason(), s.getTermsUrl(), s.getTermsSummary(), rightsViews, feedViews);
+				s.getStatus(), s.getStatusReason(), s.getTermsUrl(), s.getTermsSummary(), rightsViews, feedViews,
+				s.getLicenceName(), s.getLicenceUrl());
 	}
 
 	private FeedView view(SourceFeed f) {
@@ -296,7 +333,7 @@ public class AdminSourceService {
 				f.getLastSuccessAt(), f.getConsecutiveFailures(), f.refreshInterval(), failedRecently, now);
 		return new FeedView(f.getId(), f.getFeedUrl(), f.getRefreshIntervalMinutes(), f.isEnabled(), health,
 				f.getLastOutcome(), f.getLastAttemptAt(), f.getLastSuccessAt(), f.getConsecutiveFailures(),
-				f.getNextRunAt());
+				f.getNextRunAt(), f.getDefaultCategory());
 	}
 
 	private static ReviewView view(SourceReview r) {

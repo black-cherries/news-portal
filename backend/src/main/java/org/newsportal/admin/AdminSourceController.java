@@ -8,6 +8,7 @@ import org.newsportal.admin.AdminDtos.CreateSourceRequest;
 import org.newsportal.admin.AdminDtos.FeedHealthRow;
 import org.newsportal.admin.AdminDtos.FeedView;
 import org.newsportal.admin.AdminDtos.JobView;
+import org.newsportal.admin.AdminDtos.LicenceRequest;
 import org.newsportal.admin.AdminDtos.NotesRequest;
 import org.newsportal.admin.AdminDtos.QuarantineView;
 import org.newsportal.admin.AdminDtos.RightsRequest;
@@ -91,6 +92,13 @@ public class AdminSourceController {
 		return admin.updateTerms(id, body.termsUrl(), body.termsSummary(), body.notes(), me);
 	}
 
+	@PutMapping("/sources/{id}/licence")
+	@PreAuthorize(SOURCE_MANAGER)
+	public SourceView licence(@PathVariable long id, @RequestBody LicenceRequest body,
+			@AuthenticationPrincipal AuthPrincipal me) {
+		return admin.updateLicence(id, body.name(), body.url(), body.notes(), me);
+	}
+
 	@PostMapping("/sources/{id}/activate")
 	@PreAuthorize(SOURCE_MANAGER)
 	public SourceView activate(@PathVariable long id, @RequestBody NotesRequest body,
@@ -145,14 +153,14 @@ public class AdminSourceController {
 	@PreAuthorize(SOURCE_MANAGER)
 	public FeedView addFeed(@PathVariable long id, @RequestBody CreateFeedRequest body,
 			@AuthenticationPrincipal AuthPrincipal me) {
-		return admin.addFeed(id, body.feedUrl(), body.refreshIntervalMinutes(), me);
+		return admin.addFeed(id, body.feedUrl(), body.refreshIntervalMinutes(), body.defaultCategory(), me);
 	}
 
 	@PatchMapping("/feeds/{id}")
 	@PreAuthorize(SOURCE_MANAGER)
 	public FeedView updateFeed(@PathVariable long id, @RequestBody UpdateFeedRequest body,
 			@AuthenticationPrincipal AuthPrincipal me) {
-		return admin.updateFeed(id, body.enabled(), body.refreshIntervalMinutes(), me);
+		return admin.updateFeed(id, body.enabled(), body.refreshIntervalMinutes(), body.defaultCategory(), me);
 	}
 
 	@PostMapping("/feeds/{id}/run")

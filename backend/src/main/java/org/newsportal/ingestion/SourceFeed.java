@@ -59,6 +59,9 @@ public class SourceFeed {
 	@Column(name = "consecutive_failures", nullable = false)
 	private int consecutiveFailures;
 
+	@Column(name = "default_category_code", length = 40)
+	private String defaultCategory;
+
 	@Column(length = 500)
 	private String etag;
 
@@ -121,6 +124,15 @@ public class SourceFeed {
 
 	public String getFeedUrl() {
 		return feedUrl;
+	}
+
+	/** Category code given to every article from this feed, or null. */
+	public String getDefaultCategory() {
+		return defaultCategory;
+	}
+
+	void setDefaultCategory(String defaultCategory) {
+		this.defaultCategory = defaultCategory;
 	}
 
 	public boolean isEnabled() {

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { ArticleSummary } from '../api/types'
 import { errorKey } from '../hooks/useArticlePages'
 import { useI18n } from '../i18n/I18nProvider'
@@ -11,9 +12,11 @@ interface Props {
   onLoadMore: () => void
   /** Show the first item large, as the lead story. */
   featured?: boolean
+  /** Shown instead of the default "no results" line. */
+  empty?: ReactNode
 }
 
-export function ArticleList({ items, loading, error, hasMore, onLoadMore, featured }: Props) {
+export function ArticleList({ items, loading, error, hasMore, onLoadMore, featured, empty }: Props) {
   const { t } = useI18n()
   const [lead, ...rest] = featured ? items : [undefined, ...items]
   return (
@@ -23,7 +26,7 @@ export function ArticleList({ items, loading, error, hasMore, onLoadMore, featur
           {t(errorKey(error))}
         </p>
       ) : null}
-      {!loading && !error && items.length === 0 && <p className="empty">{t('feed.noResults')}</p>}
+      {!loading && !error && items.length === 0 && (empty ?? <p className="empty">{t('feed.noResults')}</p>)}
       {lead && (
         <div className="lead-slot">
           <ArticleCard article={lead} variant="lead" />

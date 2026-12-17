@@ -13,13 +13,38 @@ import java.util.concurrent.TimeUnit;
  * Runs PostgreSQL client tools. Arguments are passed as a list (no shell) and
  * the password goes through the PGPASSWORD environment variable, never the
  * command line.
+ *
+ * With a Docker image configured, the tools run in a throwaway container of
+ * that image (for a database that itself runs in Docker, with no local client
+ * install). The backup folder is mounted at {@value #MOUNT}, paths under it
+ * are rewritten, and a database on this machine is reached through
+ * {@value #DOCKER_HOST}. PGPASSWORD is forwarded by name, so it stays off the
+ * command line there too.
  */
 final class PgTools {
 
+	static final String MOUNT = "/backups";
+
+	static final String DOCKER_HOST = "host.docker.internal";
+
 	private final String binDir;
 
+	private final String dockerImage;
+
+	private final Path mountDir;
+
 	PgTools(String binDir) {
+		this(binDir, "", null);
+	}
+
+	/** @param mountDir folder shared with the container; required when {@code dockerImage} is set */
+	PgTools(String binDir, String dockerImage, Path mountDir) {
 		this.binDir = binDir;
+		this.dockerImage = dockerImage == null ? "" : dockerImage.strip();
+		this.mountDir = mountDir;
+		if (!this.dockerImage.isEmpty() && mountDir == null) {
+			throw new IllegalArgumentException("a Docker image needs a folder to mount");
+		}
 	}
 
 	/** host, port and database name parsed from a {@code jdbc:postgresql://host:port/db} URL. */
@@ -52,11 +77,44 @@ final class PgTools {
 
 	}
 
-	Result run(String tool, Target target, List<String> args, long timeoutMinutes) throws IOException, InterruptedException {
+	/** The full command line, without any secret. Package-private for tests. */
+	List<String> command(String tool, Target target, List<String> args) {
 		List<String> command = new ArrayList<>();
-		command.add(executable(tool));
-		command.addAll(target == null ? List.of() : target.connectionArgs());
-		command.addAll(args);
+		if (dockerImage.isEmpty()) {
+			command.add(executable(tool));
+			command.addAll(target == null ? List.of() : target.connectionArgs());
+			command.addAll(args);
+			return command;
+		}
+		String mount = mountDir.toAbsolutePath().normalize().toString();
+		command.addAll(List.of("docker", "run", "--rm", "-e", "PGPASSWORD", "-e", "PGCONNECT_TIMEOUT", "-v",
+				mount + ":" + MOUNT, dockerImage, tool));
+		if (target != null) {
+			command.addAll(target.connectionArgs().stream().map(PgTools::inContainerHost).toList());
+		}
+		command.addAll(args.stream().map(a -> inContainerPath(a, mount)).toList());
+		return command;
+	}
+
+	/** A database on this machine is the Docker host as seen from the container. */
+	private static String inContainerHost(String arg) {
+		return switch (arg) {
+			case "--host=localhost", "--host=127.0.0.1", "--host=::1", "--host=[::1]" -> "--host=" + DOCKER_HOST;
+			default -> arg;
+		};
+	}
+
+	private static String inContainerPath(String arg, String mount) {
+		int at = arg.indexOf(mount);
+		if (at < 0) {
+			return arg;
+		}
+		String rest = arg.substring(at + mount.length()).replace('\\', '/');
+		return arg.substring(0, at) + MOUNT + rest;
+	}
+
+	Result run(String tool, Target target, List<String> args, long timeoutMinutes) throws IOException, InterruptedException {
+		List<String> command = command(tool, target, args);
 		ProcessBuilder builder = new ProcessBuilder(command).redirectErrorStream(true);
 		if (target != null) {
 			builder.environment().put("PGPASSWORD", target.password() == null ? "" : target.password());

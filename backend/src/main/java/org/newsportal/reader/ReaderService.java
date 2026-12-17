@@ -70,7 +70,7 @@ public class ReaderService {
 			return new ArticleDetail(d.id(), d.title(), d.excerpt(), d.author(), d.publisher(), d.sourceUrl(),
 					d.language(), d.direction(), d.publishedAt(), d.publisherUpdatedAt(), d.ingestedAt(),
 					d.lastSeenAt(), d.categories(), d.publisherCategories(), d.fullTextStatus(), null, false, videos,
-					d.imageUrl(), translations.available(row.sourceId()));
+					d.imageUrl(), translations.available(row.sourceId()), d.licence());
 		}
 		Optional<String> body = contents.findById(d.id()).map(ArticleContent::getBodyHtml);
 		FullTextStatus status = body.isPresent() ? FullTextStatus.AVAILABLE : FullTextStatus.NOT_PROVIDED;
@@ -79,7 +79,7 @@ public class ReaderService {
 		return new ArticleDetail(d.id(), d.title(), d.excerpt(), d.author(), d.publisher(), d.sourceUrl(),
 				d.language(), d.direction(), d.publishedAt(), d.publisherUpdatedAt(), d.ingestedAt(), d.lastSeenAt(),
 				d.categories(), d.publisherCategories(), status, body.orElse(null), narrate, videos, d.imageUrl(),
-				translations.available(row.sourceId()));
+				translations.available(row.sourceId()), d.licence());
 	}
 
 	/** FR-056: an embed only where VIDEO_EMBED is permitted right now; otherwise a link to the original. */

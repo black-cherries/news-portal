@@ -39,6 +39,8 @@ export interface ArticleDetail extends ArticleSummary {
   videos: Video[]
   /** The publisher allows translation and the translation service is on. */
   translationAvailable?: boolean
+  /** Open licence of the publisher's content, shown with the story when set. */
+  licence?: { name: string; url: string | null } | null
 }
 
 /** A machine translation of an article (SRS amendment 2). */

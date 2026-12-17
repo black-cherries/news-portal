@@ -135,6 +135,20 @@ export function ArticlePage() {
             {t('article.by', { author: article.author })}
           </p>
         )}
+        {/* Open licences (e.g. CC BY) require naming the licence wherever the content is republished. */}
+        {article.licence && (
+          <p className="licence">
+            {t('article.licence')}{' '}
+            {article.licence.url ? (
+              <a href={article.licence.url} target="_blank" rel="noopener noreferrer license" lang="en">
+                {article.licence.name}
+                <span className="visually-hidden"> {t('common.opensNewTab')}</span>
+              </a>
+            ) : (
+              <span lang="en">{article.licence.name}</span>
+            )}
+          </p>
+        )}
         <Timestamps
           publishedAt={article.publishedAt}
           publisherUpdatedAt={article.publisherUpdatedAt}

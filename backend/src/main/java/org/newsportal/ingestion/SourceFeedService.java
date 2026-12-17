@@ -5,6 +5,7 @@ import java.util.NoSuchElementException;
 
 import org.newsportal.source.NewsSource;
 import org.newsportal.source.NewsSourceRepository;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,10 +24,14 @@ public class SourceFeedService {
 
 	private final Clock clock;
 
-	public SourceFeedService(SourceFeedRepository feeds, NewsSourceRepository sources, Clock clock) {
+	private final JdbcTemplate jdbc;
+
+	public SourceFeedService(SourceFeedRepository feeds, NewsSourceRepository sources, Clock clock,
+			JdbcTemplate jdbc) {
 		this.feeds = feeds;
 		this.sources = sources;
 		this.clock = clock;
+		this.jdbc = jdbc;
 	}
 
 	public SourceFeed addFeed(Long sourceId, String feedUrl, int refreshIntervalMinutes) {
@@ -49,6 +54,29 @@ public class SourceFeedService {
 			feed.changeRefreshInterval(refreshIntervalMinutes);
 		}
 		return feed;
+	}
+
+	/**
+	 * Sets the category given to every article from this feed (FR-027), for feeds about one subject.
+	 * A blank code clears it. Applies from the feed's next fetch.
+	 */
+	public SourceFeed setDefaultCategory(Long feedId, String categoryCode) {
+		SourceFeed feed = find(feedId);
+		String code = (categoryCode == null || categoryCode.isBlank()) ? null : categoryCode.strip();
+		if (code != null && jdbc.queryForObject("SELECT count(*) FROM category WHERE code = ? AND active",
+				Integer.class, code) == 0) {
+			throw new IllegalArgumentException("unknown category: " + code);
+		}
+		feed.setDefaultCategory(code);
+		return feed;
+	}
+
+	/**
+	 * Makes the publisher's enabled feeds due now. Called when it becomes ACTIVE, so its first fetch
+	 * does not wait out the interval set by runs that were blocked while it was under review.
+	 */
+	public int fetchSoon(Long sourceId) {
+		return feeds.makeDueNow(sourceId, clock.instant());
 	}
 
 	public SourceFeed setEnabled(Long feedId, boolean enabled) {

@@ -159,13 +159,13 @@ function SectionBar() {
     <nav aria-label={t('nav.sections')} className="section-bar">
       <ul>
         <li>
-          <Link to="/" className="chip" aria-current={active === '' && !params.get('q') ? 'page' : undefined}>
+          <Link to="/" className="tab" aria-current={active === '' && !params.get('q') ? 'page' : undefined}>
             {t('nav.topStories')}
           </Link>
         </li>
         {isReader && (
           <li>
-            <NavLink to="/for-you" className="chip">
+            <NavLink to="/for-you" className="tab">
               {t('nav.forYou')}
             </NavLink>
           </li>
@@ -174,7 +174,7 @@ function SectionBar() {
           <li key={c}>
             <Link
               to={`/?category=${encodeURIComponent(c)}`}
-              className="chip"
+              className="tab"
               aria-current={active === c ? 'page' : undefined}
             >
               {categoryName(c)}

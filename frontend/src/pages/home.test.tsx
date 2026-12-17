@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -59,6 +59,35 @@ describe('home and cards', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'All languages' }))
     expect(calls.some((c) => c.url === '/api/v1/articles?lang=all' || c.url === '/api/v1/articles')).toBe(true)
+  })
+
+  it('lay out the front page with a lead story and a Latest rail', async () => {
+    const items = Array.from({ length: 12 }, (_, i) => story({ id: i + 1, title: `Story ${i + 1}` }))
+    mockFetch({
+      '/api/v1/auth/me': { status: 401, body: {} },
+      '/api/v1/publishers': { body: [] },
+      '/api/v1/categories': { body: [] },
+      '/api/v1/articles': { body: { items, nextCursor: null } },
+    })
+    renderAt(<LatestPage />)
+    const lead = await screen.findByRole('heading', { level: 2, name: 'Story 1' })
+    expect(lead.closest('.card')).toHaveClass('card-lead')
+    const rail = screen.getByRole('complementary', { name: 'Latest' })
+    expect(rail.querySelectorAll('li')).toHaveLength(6)
+    expect(screen.getByRole('region', { name: 'More stories' })).toHaveTextContent('Story 12')
+  })
+
+  it('explain an empty topic and offer all languages', async () => {
+    const calls = mockFetch({
+      '/api/v1/auth/me': { status: 401, body: {} },
+      '/api/v1/publishers': { body: [] },
+      '/api/v1/articles': { body: { items: [], nextCursor: null } },
+    })
+    renderAt(<LatestPage />, { path: '/?category=education&lang=hi' })
+    expect(await screen.findByText('No Education stories in हिन्दी yet.')).toBeInTheDocument()
+    const status = screen.getByRole('status')
+    await userEvent.click(within(status).getByRole('button', { name: 'All languages' }))
+    expect(calls.some((c) => c.url === '/api/v1/articles?category=education')).toBe(true)
   })
 
   it('show the publisher from the URL in the filter once publishers load', async () => {

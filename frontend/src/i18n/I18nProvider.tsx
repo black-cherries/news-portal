@@ -13,6 +13,8 @@ interface I18n {
   formatDateTime: (iso: string) => string
   /** Storage sizes such as "1.2 MB", in the interface language. */
   formatBytes: (bytes: number) => string
+  /** Today-style date, e.g. "Thursday, 17 December 2026". */
+  formatLongDate: (date: Date) => string
   /** "12 minutes ago"; falls back to the full date after a week. */
   formatRelative: (iso: string) => string
   categoryName: (code: string) => string
@@ -75,6 +77,7 @@ export function I18nProvider({ children, initial }: { children: ReactNode; initi
         if (abs < 86400) return rtf.format(Math.round(seconds / 3600), 'hour')
         return rtf.format(Math.round(seconds / 86400), 'day')
       },
+      formatLongDate: (date: Date) => new Intl.DateTimeFormat(LOCALES[lang], { dateStyle: 'full' }).format(date),
       formatBytes: (bytes: number) => {
         const [unit, n] = bytes >= 1e6 ? ['megabyte', bytes / 1e6] : ['kilobyte', Math.max(bytes, 1) / 1e3]
         return new Intl.NumberFormat(LOCALES[lang], { style: 'unit', unit, maximumFractionDigits: 1 }).format(n)

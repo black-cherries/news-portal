@@ -145,14 +145,14 @@ public class AdminSourceController {
 	@PreAuthorize(SOURCE_MANAGER)
 	public FeedView addFeed(@PathVariable long id, @RequestBody CreateFeedRequest body,
 			@AuthenticationPrincipal AuthPrincipal me) {
-		return admin.addFeed(id, body.feedUrl(), body.refreshIntervalMinutes(), me);
+		return admin.addFeed(id, body.feedUrl(), body.refreshIntervalMinutes(), body.defaultCategory(), me);
 	}
 
 	@PatchMapping("/feeds/{id}")
 	@PreAuthorize(SOURCE_MANAGER)
 	public FeedView updateFeed(@PathVariable long id, @RequestBody UpdateFeedRequest body,
 			@AuthenticationPrincipal AuthPrincipal me) {
-		return admin.updateFeed(id, body.enabled(), body.refreshIntervalMinutes(), me);
+		return admin.updateFeed(id, body.enabled(), body.refreshIntervalMinutes(), body.defaultCategory(), me);
 	}
 
 	@PostMapping("/feeds/{id}/run")

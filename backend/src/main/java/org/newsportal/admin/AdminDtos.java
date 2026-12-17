@@ -29,7 +29,7 @@ public final class AdminDtos {
 
 	public record FeedView(long id, String feedUrl, int refreshIntervalMinutes, boolean enabled, FeedHealth health,
 			FeedOutcome lastOutcome, Instant lastAttemptAt, Instant lastSuccessAt, int consecutiveFailures,
-			Instant nextRunAt) {
+			Instant nextRunAt, String defaultCategory) {
 	}
 
 	public record SourceView(long id, String code, String name, String homepageUrl, String primaryLanguage,
@@ -76,10 +76,11 @@ public final class AdminDtos {
 			String notes, String evidenceUrl, LocalDate nextReviewDue) {
 	}
 
-	public record CreateFeedRequest(String feedUrl, Integer refreshIntervalMinutes) {
+	public record CreateFeedRequest(String feedUrl, Integer refreshIntervalMinutes, String defaultCategory) {
 	}
 
-	public record UpdateFeedRequest(Boolean enabled, Integer refreshIntervalMinutes) {
+	/** {@code defaultCategory}: null leaves it unchanged, blank clears it. */
+	public record UpdateFeedRequest(Boolean enabled, Integer refreshIntervalMinutes, String defaultCategory) {
 	}
 
 }

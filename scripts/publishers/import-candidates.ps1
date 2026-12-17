@@ -53,11 +53,20 @@ foreach ($c in Read-Candidates (Join-Path $PSScriptRoot 'candidates.json')) {
     } else {
         Write-Host "  exists   $($c.code)  [$($source.status)]"
     }
-    $known = @($source.feeds | ForEach-Object { $_.feedUrl })
+    $known = @{}
+    $source.feeds | ForEach-Object { if ($_) { $known[$_.feedUrl] = $_ } }
     foreach ($url in $c.feeds) {
-        if ($known -notcontains $url) {
-            $null = Invoke-Api $BackendUrl 'POST' "/admin/sources/$($source.id)/feeds" @{ feedUrl = $url; refreshIntervalMinutes = 30 }
+        # Optional: a feed about one subject gives its articles that category.
+        $category = if ($c.feedCategories) { $c.feedCategories.$url } else { $null }
+        $feed = $known[$url]
+        if (-not $feed) {
+            $null = Invoke-Api $BackendUrl 'POST' "/admin/sources/$($source.id)/feeds" @{
+                feedUrl = $url; refreshIntervalMinutes = 30; defaultCategory = $category
+            }
             $feedsAdded++
+        } elseif ($category -and $feed.defaultCategory -ne $category) {
+            $null = Invoke-Api $BackendUrl 'PATCH' "/admin/feeds/$($feed.id)" @{ defaultCategory = $category }
+            Write-Host "           $url -> category $category"
         }
     }
 }

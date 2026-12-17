@@ -1,6 +1,7 @@
 package org.newsportal.ingestion;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -25,6 +26,7 @@ import org.newsportal.source.RightsStatus;
 import org.newsportal.source.SourceRightsService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
@@ -60,6 +62,9 @@ class IngestionServiceTest {
 
 	@Autowired
 	private MutableClock clock;
+
+	@Autowired
+	private JdbcTemplate jdbc;
 
 	private StubFeedServer server;
 
@@ -267,6 +272,22 @@ class IngestionServiceTest {
 		assertThat(article.getPublisherUpdatedAt()).isNull();
 		assertThat(article.getFirstIngestedAt()).isEqualTo(START);
 		assertThat(article.getLanguage()).isEqualTo("en");
+	}
+
+	@Test
+	void feedDefaultCategoryCategorizesEntriesWithoutCategories() {
+		SourceFeed feed = activeFeed(false);
+		feedService.setDefaultCategory(feed.getId(), "business");
+		server.respond("/feed", Response.ok(rss(item("b", "https://pub.example/b", "Markets rally"))));
+
+		ingestion.runFeed(feed.getId());
+
+		Long articleId = articles.findBySourceId(sourceId(feed)).getFirst().getId();
+		assertThat(jdbc.queryForList("""
+				SELECT c.code || ':' || ac.assigned_by FROM article_category ac JOIN category c ON c.id = ac.category_id
+				WHERE ac.article_id = ?""", String.class, articleId)).containsExactly("business:FEED_DEFAULT");
+		assertThat(feedService.find(feed.getId()).getDefaultCategory()).isEqualTo("business");
+		assertThatIllegalArgumentException().isThrownBy(() -> feedService.setDefaultCategory(feed.getId(), "astrology"));
 	}
 
 	@Test

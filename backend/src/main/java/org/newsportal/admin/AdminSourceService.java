@@ -248,16 +248,24 @@ public class AdminSourceService {
 
 	// --- feeds ---
 
-	public FeedView addFeed(long sourceId, String feedUrl, Integer intervalMinutes, AuthPrincipal actor) {
+	public FeedView addFeed(long sourceId, String feedUrl, Integer intervalMinutes, String defaultCategory,
+			AuthPrincipal actor) {
 		SourceFeed feed = feedService.addFeed(sourceId, feedUrl, (intervalMinutes == null) ? 30 : intervalMinutes);
+		if (defaultCategory != null && !defaultCategory.isBlank()) {
+			feedService.setDefaultCategory(feed.getId(), defaultCategory);
+		}
 		audit.record(actor.userId(), "FEED_ADDED", "source_feed", feed.getId(), feed.getFeedUrl());
 		return view(feed);
 	}
 
-	public FeedView updateFeed(long feedId, Boolean enabled, Integer intervalMinutes, AuthPrincipal actor) {
+	public FeedView updateFeed(long feedId, Boolean enabled, Integer intervalMinutes, String defaultCategory,
+			AuthPrincipal actor) {
 		SourceFeed feed = feedService.update(feedId, enabled, intervalMinutes);
-		audit.record(actor.userId(), "FEED_UPDATED", "source_feed", feedId,
-				"enabled=" + enabled + ", intervalMinutes=" + intervalMinutes);
+		if (defaultCategory != null) {
+			feedService.setDefaultCategory(feedId, defaultCategory);
+		}
+		audit.record(actor.userId(), "FEED_UPDATED", "source_feed", feedId, "enabled=" + enabled
+				+ ", intervalMinutes=" + intervalMinutes + ", defaultCategory=" + defaultCategory);
 		return view(feed);
 	}
 
@@ -298,7 +306,7 @@ public class AdminSourceService {
 				f.getLastSuccessAt(), f.getConsecutiveFailures(), f.refreshInterval(), failedRecently, now);
 		return new FeedView(f.getId(), f.getFeedUrl(), f.getRefreshIntervalMinutes(), f.isEnabled(), health,
 				f.getLastOutcome(), f.getLastAttemptAt(), f.getLastSuccessAt(), f.getConsecutiveFailures(),
-				f.getNextRunAt());
+				f.getNextRunAt(), f.getDefaultCategory());
 	}
 
 	private static ReviewView view(SourceReview r) {
